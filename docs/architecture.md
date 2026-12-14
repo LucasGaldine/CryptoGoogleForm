@@ -16,3 +16,9 @@
 [`server/server.js`](../server/server.js) handles `POST /api/submissions`. It accepts the browser's proof payload, verifies it against the fixed roster and question, and records an unused nullifier together with the vote. It returns the True, False, and total counts for the confirmation screen. A repeat nullifier returns HTTP `409` and leaves the tally unchanged.
 
 The server keeps the tally and used nullifiers in memory, so restarting it resets the poll. It serves only the public files required by the browser demo.
+
+## On-chain verifier
+
+[`contracts/Verifier.sol`](../contracts/Verifier.sol) is generated from `build/zk_final.zkey` with snarkJS. Its `Groth16Verifier.verifyProof` function verifies the circuit's four public signals in this order: `[nullifier, formRoot, questionId, answerOption]`.
+
+[`contracts/Poll.sol`](../contracts/Poll.sol) inherits that verifier. `informForm` sets the expected form root and question ID; `submission` accepts the four public signals, checks the root, question, and binary answer, rejects a previously used nullifier, and verifies the proof. The proof coordinates should be passed in the ordering expected by `Groth16Verifier.verifyProof`.
