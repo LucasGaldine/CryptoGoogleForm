@@ -2,42 +2,32 @@
 const merkleDepth = 5;
 const voterCount = 2 ** merkleDepth;
 
-// Load the questions and registration tree from the form JSON file.
-async function loadFormData() {
-  const response = await fetch("/form-0-data.json", { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error("Could not load the form. Please reload to try again.");
-  }
-  return await response.json();
-}
-
 // Submit user vote
 async function submitVote(privateKey, answers, formData) {
   const questionCount = formData.questions.length;
+
   if (questionCount < 1 || questionCount > 32) {
     throw new Error("Forms must have between 1 and 32 True/False questions.");
   }
-  if (
-    !Array.isArray(answers) ||
-    answers.length !== questionCount
-  ) {
+  if (!Array.isArray(answers) || answers.length !== questionCount) {
     throw new Error("Answer every question with True or False.");
   }
 
-  // Store one answer in each binary position: weights 1, 2, 4, 8, etc.
-  // For example, ["1", "0", "1"] becomes 1 + 0 + 4 = 5.
+  // Encode answers
   let answerOption = 0;
   for (let i = 0; i < answers.length; i++) {
     const answer = answers[i];
+
     if (answer !== "0" && answer !== "1") {
       throw new Error("Answer every question with True or False.");
     }
+
     if (answer === "1") {
       answerOption = answerOption + 2 ** i;
     }
   }
 
-  const merkleTree = formData;
+  const merkleTree = formData.levels;
 
   // Get the merkle proof
   const leafIndex = getLeafIndex(merkleTree, privateKey);
@@ -45,22 +35,22 @@ async function submitVote(privateKey, answers, formData) {
     throw new Error("This private key is not registered for the form.");
   }
 
-  const merkleProof = getMerkleProof(merkleTree.levels, leafIndex);
+  const merkleProof = getMerkleProof(merkleTree, leafIndex);
 
   // Generate the zk proof
   const circuit_input = {
     privateKey,
     merkleSiblings: merkleProof.siblings,
     directions: merkleProof.directions,
-    formRoot: merkleTree.formRoot,
-    formId: merkleTree.formId,
+    formRoot: formData.formRoot,
+    formId: formData.formId,
     answerOption: answerOption,
   };
 
   const zk_proof = await generateZKProof(circuit_input);
 
   // Submit the vote to the blockchain
-  const transactionHash = await submitToBlockchain(zk_proof);
+  const transactionHash = await submitToBlockchain(zk_proof, formData);
 
   return {
     proof: zk_proof.proof,
@@ -69,21 +59,14 @@ async function submitVote(privateKey, answers, formData) {
   };
 }
 
-// Finds the users location in merkle tree
-/*
-NOTE: A production application would want to supply a proof of registration
-for each form the user is a part of.
-*/
+// Find the user's hashed key in the leaves
 function getLeafIndex(merkleTree, privateKey) {
-  const leafIndex = Number(privateKey) - 1;
-  if (
-    !Number.isInteger(leafIndex) ||
-    leafIndex < 0 ||
-    leafIndex >= merkleTree.levels[0].length
-  ) {
-    return -1;
+  if (!/^\d+$/.test(String(privateKey)) || BigInt(privateKey) < 1n || BigInt(privateKey) > 32n) return -1;
+  const leaf = globalThis.poseidon.poseidon1([BigInt(privateKey)]).toString();
+  for (let index = 0; index < merkleTree[0].length; index++) {
+    if (String(merkleTree[0][index]) === leaf) return index;
   }
-  return leafIndex;
+  return -1;
 }
 
 // Calculate the users merkle proof
@@ -129,8 +112,9 @@ async function generateZKProof(circuitInputs) {
 }
 
 //Submit the proof to the block chain
-async function submitToBlockchain({ proof, publicSignals }) {
-  const { formContract, blockchainConnection } = await connectToBlockchain();
+async function submitToBlockchain({ proof, publicSignals }, formData) {
+  const { formContract, blockchainConnection } =
+    await connectToBlockchain(formData);
 
   try {
     // Get the account that will send the transaction
@@ -171,19 +155,15 @@ async function submitToBlockchain({ proof, publicSignals }) {
 }
 
 // Connect to the blockchain and retrieve contract
-async function connectToBlockchain() {
-  // Fetch blockchain info
-  const response = await fetch("/config.json", {
-    cache: "no-store",
-  });
+async function connectToBlockchain(formData) {
+  // Use the selected form's connection details
+  const blockchain_config = formData.deployment;
 
-  if (!response.ok) {
+  if (!blockchain_config) {
     throw new Error(
       "Deploy the formContract first: run npm run deploy while Anvil is running.",
     );
   }
-
-  const blockchain_config = await response.json();
 
   // Connect to blockchain
   const blockchainConnection = new globalThis.ethers.JsonRpcProvider(
@@ -212,6 +192,7 @@ async function connectToBlockchain() {
       [
         "function submission(uint256[2], uint256[2][2], uint256[2], uint256[4])",
         "function getTally() view returns (uint256[] trueCounts, uint256[] falseCounts, uint256 totalResponses)",
+        "function formId() view returns (uint256)",
       ],
       blockchainConnection,
     );
@@ -229,8 +210,9 @@ async function connectToBlockchain() {
 }
 
 // Get the current tally for the form
-async function getTally() {
-  const { formContract, blockchainConnection } = await connectToBlockchain();
+async function getTally(formData) {
+  const { formContract, blockchainConnection } =
+    await connectToBlockchain(formData);
   try {
     const tally = await formContract.getTally();
     const results = [];

@@ -78,6 +78,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid #a688d3; outline-offs
 #vote-receipt { display: block; padding: 0 0 16px; overflow-wrap: anywhere; font-size: 11px; line-height: 1.7; color: #756c7e; user-select: all; }
 footer { text-align: center; margin: 45px 16px 28px; font-size: 11px; color: #948a9f; }
 footer span { padding: 0 8px; }
+.create-form-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+.create-form-card h2, .form-builder h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.secondary-button { background: #eee7f7; color: var(--purple); gap: 16px; }
+.secondary-button:hover { background: #e3d8f0; }
+.back-link { color: var(--purple); font-size: 13px; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.builder-details h2 { margin-bottom: 24px; }
+.builder-details label:not(:first-of-type) { margin-top: 24px; }
+.form-builder input, .form-builder textarea { margin-top: 10px; }
+.optional-label { color: #756c7e; font-weight: 400; font-size: 12px; }
+.form-builder textarea { display: block; width: 100%; padding: 13px 12px; border: 1px solid #d8d1e1; border-radius: 5px; background: white; color: #292333; font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+.form-builder textarea::placeholder { color: #938a9c; }
+.form-builder textarea:focus { border-color: var(--purple); outline: 3px solid #eee7f7; }
+.question-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.question-heading h2 { margin: 0; }
+.question-type { padding: 5px 9px; border-radius: 4px; background: #f5f2fa; color: #756c7e; font-size: 12px; }
+.answer-preview { display: grid; gap: 14px; margin: 24px 0; }
+.answer-preview p { display: flex; align-items: center; gap: 12px; color: #292333; }
+.preview-radio { width: 18px; height: 18px; border: 1px solid #d8d1e1; border-radius: 50%; }
+.add-question-button { width: 100%; border: 1px dashed #b8a5cf; background: transparent; color: var(--purple); gap: 10px; }
+.builder-actions { margin-top: 24px; }
+.published-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
+.form-choice h2 { margin: 0 0 10px; font-size: 19px; }
+.form-choice .button { margin-top: 18px; }
+.form-choice .field-help { margin-top: 12px; }
+#form-list-status { margin-bottom: 16px; }
+#response-form .actions { flex-wrap: wrap; gap: 12px; }
+#confirmation-sign-in { display: flex; margin: 12px auto 0; }
+.form-builder button:disabled { cursor: not-allowed; }
+.form-builder button:disabled:hover { background: var(--purple); }
+.form-builder .add-question-button:disabled:hover { background: transparent; }
 @media (max-width: 480px) {
   main { margin-top: 32px; }
   .site-header { padding: 18px 20px; }

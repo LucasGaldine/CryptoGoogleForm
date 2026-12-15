@@ -47,7 +47,7 @@ async function start() {
   await waitForBlockchain(startup.signal);
   if (stopping) return;
 
-  console.log("Deploying and configuring the local poll…");
+  console.log("Deploying and configuring the local forms…");
   await new Promise((resolve) => {
     const deployment = launch(process.execPath, [path.join(__dirname, "deploy.js")], "Deployment", true);
     deployment.once("exit", resolve);

@@ -1,21 +1,25 @@
 const { writeFile, mkdir } = require("node:fs/promises");
 const path = require("node:path");
-const formData = require("./data/form-0-data.json");
+const { readForms } = require("./forms.js");
 const { deployFormContract } = require("./blockchain.js");
 
 async function deploy() {
-  const deployment = await deployFormContract(
-    formData.formRoot,
-    formData.formId,
-    formData.questions.length,
-  );
+  const forms = {};
+  for (const form of await readForms()) {
+    forms[form.formId] = await deployFormContract(
+      form.formRoot,
+      form.formId,
+      form.questions.length,
+    );
+    console.log(`Form ${form.formId} deployed at ${forms[form.formId].address}.`);
+  }
 
   // Publish the public connection details for the browser.
   const output = path.join(__dirname, "..", "dist");
-  const config = JSON.stringify(deployment, null, 2) + "\n";
+  const config = JSON.stringify({ forms }, null, 2) + "\n";
   await mkdir(output, { recursive: true });
   await writeFile(path.join(output, "config.json"), config);
-  console.log(`Poll deployed and configured at ${deployment.address}. The browser is ready to submit votes.`);
+  console.log("Forms configured. The browser is ready to submit responses.");
 }
 
 deploy().catch((error) => {

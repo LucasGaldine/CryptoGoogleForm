@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="libraries/snarkjs.min.js" defer></script>
   <script src="libraries/ethers.min.js" defer></script>
+  <script src="libraries/poseidon.js" defer></script>
   <script src="scripts/crypto.js" defer></script>
   <script src="scripts/script.js" defer></script>
 </head>
@@ -29,6 +30,27 @@
         <input id="private-key" type="password" inputmode="numeric" placeholder="Enter a demo private key" aria-describedby="key-help" autocomplete="off" required>
         <button type="submit">Sign in <span aria-hidden="true">→</span></button>
       </form>
+      <div class="card create-form-card">
+        <div>
+          <h2>Have questions of your own?</h2>
+          <p>Create a form. No sign-in needed.</p>
+        </div>
+        <a href="create.html" class="button secondary-button">Create a form <span aria-hidden="true">+</span></a>
+      </div>
+    </section>
+
+    <section id="form-selection" aria-labelledby="selection-title" hidden>
+      <div class="card intro-card">
+        <p class="eyebrow">AVAILABLE FORMS</p>
+        <h1 id="selection-title">Choose a form</h1>
+        <p>Select a form to answer its questions.</p>
+      </div>
+      <p id="form-list-status" class="field-help" role="status"></p>
+      <div id="form-list"></div>
+      <div class="actions">
+        <button type="button" id="reload-forms" class="text-button">Refresh forms</button>
+        <button type="button" id="selection-sign-out" class="text-button">Sign out</button>
+      </div>
     </section>
 
     <section id="questions" aria-labelledby="form-title" hidden>
@@ -43,6 +65,7 @@
         <div id="question-list"></div>
         <div class="actions">
           <button type="submit" disabled>Submit <span aria-hidden="true">→</span></button>
+          <button type="button" id="choose-another-form" class="text-button">Choose another form</button>
           <button type="button" id="sign-out" class="text-button">Sign out</button>
         </div>
         <p id="proof-status" class="field-help" role="status">Loading form…</p>
@@ -56,7 +79,8 @@
         <h1 id="confirmation-title">Thanks for checking in.</h1>
         <p>Your response has been confirmed.</p>
 
-        <a href="results.html" class="button view-results">View results <span aria-hidden="true">→</span></a>
+        <a id="view-results" href="results.html" class="button view-results">View results <span aria-hidden="true">→</span></a>
+        <button type="button" id="confirmation-sign-in" class="text-button">Back to sign in</button>
 
         <div class="verification-details">
           <details id="receipt-details">

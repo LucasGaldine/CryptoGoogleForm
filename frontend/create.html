@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create a True/False form with SimpleForm. No sign-in needed.">
+  <title>Create a form · SimpleForm</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="scripts/script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="SimpleForm home"><span class="brand-icon" aria-hidden="true">▤</span> SimpleForm</a>
+    <a class="back-link" href="index.html">Back to sign in</a>
+  </header>
+
+  <main class="form-builder">
+    <form id="create-form" aria-labelledby="create-title">
+      <div class="card intro-card">
+        <p class="eyebrow">NO SIGN-IN NEEDED</p>
+        <h1 id="create-title">Create a form</h1>
+        <p>Start with a title, then write the questions you want to ask.</p>
+      </div>
+
+      <div class="card builder-details">
+        <h2>Form details</h2>
+        <label for="form-title">Title <span class="required" aria-hidden="true">*</span></label>
+        <input id="form-title" type="text" placeholder="Untitled form" maxlength="200" required>
+        <label for="form-description">Description <span class="optional-label">(optional)</span></label>
+        <textarea id="form-description" rows="3" maxlength="2000" placeholder="Tell people what your form is about."></textarea>
+        <label for="allowed-keys">Allowed list <span class="optional-label">(optional)</span></label>
+        <textarea id="allowed-keys" rows="2" placeholder="e.g. 1, 5, 12, 32" aria-describedby="allowed-keys-help" spellcheck="false"></textarea>
+        <p class="field-help" id="allowed-keys-help">Enter demo private keys from 1 to 32, separated by commas or new lines. Leave empty to allow everyone (all 32 demo keys).</p>
+      </div>
+
+      <div id="builder-questions"></div>
+      <template id="question-template">
+        <div class="card builder-question">
+          <div class="question-heading">
+            <h2 class="builder-question-title">Question 1</h2>
+            <span class="question-type">True / False</span>
+            <button type="button" class="text-button remove-question">Remove question</button>
+          </div>
+          <label>Question <span class="required" aria-hidden="true">*</span></label>
+          <input class="question-prompt" type="text" placeholder="Enter your question" maxlength="500" required>
+          <div class="answer-preview" aria-label="Answer options: True or False">
+            <p><span class="preview-radio" aria-hidden="true"></span>True</p>
+            <p><span class="preview-radio" aria-hidden="true"></span>False</p>
+          </div>
+          <p class="field-help">All questions require a True or False answer. Up to 32 questions per form.</p>
+        </div>
+      </template>
+
+      <button id="add-question" class="add-question-button" type="button"><span aria-hidden="true">+</span> Add question</button>
+      <div class="actions builder-actions">
+        <a href="index.html" class="back-link">Cancel</a>
+        <button id="publish-form" type="submit">Publish form <span aria-hidden="true">→</span></button>
+      </div>
+      <p id="creation-status" class="field-help" role="status"></p>
+    </form>
+    <section id="creation-confirmation" aria-labelledby="published-title" hidden>
+      <div class="card intro-card confirmation-card">
+        <span class="success-icon" aria-hidden="true">✓</span>
+        <p class="eyebrow">READY FOR RESPONSES</p>
+        <h1 id="published-title">Form published</h1>
+        <p id="published-description"></p>
+        <div class="published-actions">
+          <a id="published-form-link" class="button" href="index.html">Answer form</a>
+          <a id="published-results-link" class="button secondary-button" href="results.html">View results</a>
+        </div>
+        <button id="create-another-form" type="button" class="text-button">Create another form</button>
+      </div>
+    </section>
+  </main>
+  <footer>SimpleForm <span aria-hidden="true">·</span> Create a form</footer>
+</body>
+</html>

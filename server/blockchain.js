@@ -59,45 +59,75 @@ async function waitForBlockchain(signal) {
   }
 }
 
-// Compile and deploy a form contract on the local chain.
+// Deploy a contract for one form
 async function deployFormContract(formRoot, formId, questionCount) {
+  // Find the project directory
   const root = path.join(__dirname, "..");
+
+  // Create a temporary folder for the compiled contract
   const temporary = await mkdtemp(path.join(os.tmpdir(), "crypto-poll-"));
+
+  // Connect to the local blockchain
   const provider = new ethers.JsonRpcProvider(rpcUrl);
+
   try {
-    // This script uses unlocked development accounts on the local Anvil chain.
+    // Check that we connected to the expected blockchain
     const network = await provider.getNetwork();
     if (network.chainId !== BigInt(chainId)) {
       throw new Error(`Expected the local Anvil chain (${chainId}).`);
     }
-    execFileSync("forge", [
-      "build", "--contracts", "crypto/contracts", "--use", "0.8.30",
-      "--out", path.join(temporary, "out"),
-      "--cache-path", path.join(temporary, "cache"),
-    ], {
-      cwd: root,
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        PATH: [process.env.PATH, path.join(os.homedir(), ".foundry", "bin")]
-          .filter(Boolean).join(path.delimiter),
+    // Compile the contract into code the blockchain can run
+    execFileSync(
+      "forge",
+      [
+        "build",
+        "--contracts",
+        "crypto/contracts",
+        "--use",
+        "0.8.30",
+        "--out",
+        path.join(temporary, "out"),
+        "--cache-path",
+        path.join(temporary, "cache"),
+      ],
+      {
+        cwd: root,
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          // Look for Forge in its default install folder too
+          PATH: [process.env.PATH, path.join(os.homedir(), ".foundry", "bin")]
+            .filter(Boolean)
+            .join(path.delimiter),
+        },
       },
-    });
-    const artifact = JSON.parse(await readFile(
-      path.join(temporary, "out", "Poll.sol", "Poll.json"), "utf8",
-    ));
+    );
+    // Read the compiled code and the instructions JavaScript uses to call it
+    const artifact = JSON.parse(
+      await readFile(
+        path.join(temporary, "out", "Poll.sol", "Poll.json"),
+        "utf8",
+      ),
+    );
+    // Use the first demo blockchain account to pay for deployment
     const signer = await provider.getSigner(0);
+    // Create the contract with this form's registration root, ID, and question count
     const poll = await new ethers.ContractFactory(
-      artifact.abi, artifact.bytecode.object, signer,
+      artifact.abi,
+      artifact.bytecode.object,
+      signer,
     ).deploy(formRoot, formId, questionCount);
+    // Wait for the blockchain to confirm deployment
     await poll.waitForDeployment();
     const address = await poll.getAddress();
+    // Return the connection details the browser needs to find the contract
     return {
       rpcUrl: rpcUrl,
       chainId: network.chainId.toString(),
       address: address,
     };
   } finally {
+    // Close the connection and remove temporary files even if deployment failed
     provider.destroy();
     await rm(temporary, { recursive: true, force: true });
   }
