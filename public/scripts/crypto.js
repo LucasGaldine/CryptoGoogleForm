@@ -98,16 +98,27 @@ async function generateZKProof(circuitInputs) {
 
 //Submit the proof to the block chain
 async function submitToBlockchain({ proof, publicSignals }) {
-  const { poll, provider } = await connectToPoll();
+  const { formContract, blockchainConnection } = await connectToBlockchain();
+
   try {
-    const signer = await provider.getSigner(0);
+    // Get the account that will send the transaction
+    const signer = await blockchainConnection.getSigner(0);
+
+    // Reformat the proof for the Solidity contract
     const calldata = await globalThis.snarkjs.groth16.exportSolidityCallData(
       proof,
       publicSignals,
     );
+
     const [a, b, c, signals] = JSON.parse(`[${calldata}]`);
-    const transaction = await poll.connect(signer).submission(a, b, c, signals);
+
+    // Submit the form transaction
+    const transaction = await formContract
+      .connect(signer)
+      .submission(a, b, c, signals);
+
     await transaction.wait();
+
     return transaction.hash;
   } catch (error) {
     const detail =
@@ -115,77 +126,92 @@ async function submitToBlockchain({ proof, publicSignals }) {
       error.info?.error?.message ||
       error.shortMessage ||
       error.message;
+
     if (detail?.includes("Nullifier already used")) {
       throw new Error("You have already voted on this form.");
     }
-    throw new Error(detail || "Could not submit the vote to the local poll.");
+    throw new Error(
+      detail || "Could not submit the vote to the local formContract.",
+    );
   } finally {
-    provider.destroy();
+    blockchainConnection.destroy();
   }
 }
 
-// Connect to the deployed poll and return its contract and provider.
-async function connectToPoll() {
-  const response = await fetch("/public/poll-config.json", {
+// Connect to the blockchain and retrieve contract
+async function connectToBlockchain() {
+  // Fetch blockchain info
+  const response = await fetch("/public/config.json", {
     cache: "no-store",
   });
+
   if (!response.ok) {
     throw new Error(
-      "Deploy the poll first: run npm run deploy while Anvil is running.",
+      "Deploy the formContract first: run npm run deploy while Anvil is running.",
     );
   }
-  const config = await response.json();
-  const provider = new globalThis.ethers.JsonRpcProvider(config.rpcUrl);
+  const blockchain_config = await response.json();
+
+  // Connect to blockchain
+  const blockchainConnection =
+    new globalThis.ethers.JsonRpcblockchainConnection(blockchain_config.rpcUrl);
 
   try {
-    const network = await provider.getNetwork();
-    if (network.chainId.toString() !== config.chainId) {
+    // Check that server is running our blockchain network
+    const network = await blockchainConnection.getNetwork();
+
+    if (network.chainId.toString() !== blockchain_config.chainId) {
       throw new Error("Wrong blockchain network. Run npm run deploy again.");
     }
-    if ((await provider.getCode(config.address)) === "0x") {
+
+    // Fetch the contract from the blockchain
+    if (
+      (await blockchainConnection.getCode(blockchain_config.address)) === "0x"
+    ) {
       throw new Error(
-        "Poll not found. Run npm run deploy after restarting Anvil.",
+        "formContract not found. Run npm run deploy after restarting Anvil.",
       );
     }
 
-    // Reads need only the provider; submissions connect an unlocked Anvil signer.
-    const poll = new globalThis.ethers.Contract(
-      config.address,
+    const formContract = new globalThis.ethers.Contract(
+      blockchain_config.address,
+      // These function signatures tell ethers how to encode calls and read results.
       [
         "function submission(uint256[2], uint256[2][2], uint256[2], uint256[4])",
         "function getTally() view returns (uint256 trueCount, uint256 falseCount, uint256 total)",
       ],
-      provider,
+      blockchainConnection,
     );
-    return { poll, provider };
+
+    return { formContract, blockchainConnection };
   } catch (error) {
-    // Failed connections have no caller to clean them up.
-    provider.destroy();
+    blockchainConnection.destroy();
+
     throw new Error(
       error.shortMessage ||
         error.message ||
-        "Could not connect to the local poll.",
+        "Could not connect to the local formContract.",
     );
   }
 }
 
-// Read contract data and return plain numbers, with no UI updates.
+// Get the current tally for the form
 async function getTally() {
-  const { poll, provider } = await connectToPoll();
+  const { formContract, blockchainConnection } = await connectToBlockchain();
   try {
-    const tally = await poll.getTally();
+    const tally = await formContract.getTally();
     return {
-      trueCount: toSafeCount(tally.trueCount),
-      falseCount: toSafeCount(tally.falseCount),
-      total: toSafeCount(tally.total),
+      trueCount: voteCountToNumber(tally.trueCount),
+      falseCount: voteCountToNumber(tally.falseCount),
+      total: voteCountToNumber(tally.total),
     };
   } finally {
-    provider.destroy();
+    blockchainConnection.destroy();
   }
 }
 
-// Avoid silently losing precision when converting Solidity uint256 values.
-function toSafeCount(value) {
+// Convert big int vote count to a valid number
+function voteCountToNumber(value) {
   if (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error("The vote count exceeds JavaScript's safe integer range.");
   }
