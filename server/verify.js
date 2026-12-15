@@ -1,7 +1,7 @@
 const snarkjs = require("snarkjs");
 const verificationKey = require("./verification_key.json");
 
-// Verify a submission against the form and question selected by the server
+// Verify a submission against the form selected by the server
 async function verifySubmission(submission, expected) {
   if (submission === null || submission === undefined) {
     return null;
@@ -23,15 +23,15 @@ async function verifySubmission(submission, expected) {
     return null;
   }
 
-  const [nullifier, formRoot, questionId, answerOption] = publicSignals;
+  const [nullifier, formRoot, formId, answerOption] = publicSignals;
 
   // Require a single decimal representation for the stored nullifier
   if (typeof nullifier !== "string" || !/^(0|[1-9]\d{0,76})$/.test(nullifier)) {
     return null;
   }
 
-  // Check if the form and question are valid
-  if (formRoot !== expected.formRoot || questionId !== expected.questionId) {
+  // Check if the form is valid
+  if (formRoot !== expected.formRoot || formId !== expected.formId) {
     return null;
   }
 
@@ -54,7 +54,7 @@ async function verifySubmission(submission, expected) {
     return null;
   }
 
-  return { nullifier, questionId, answerOption };
+  return { nullifier, formId, answerOption };
 }
 
 module.exports = { verifySubmission };

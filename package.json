@@ -4,7 +4,9 @@
   "description": "",
   "main": "public/scripts/script.js",
   "scripts": {
-    "start": "node server/server.js",
+    "start": "node server/start.js",
+    "start:web": "node server/server.js",
+    "deploy": "node server/deploy.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -21,6 +23,7 @@
   "homepage": "https://github.com/LucasGaldine/CryptoGoogleForm#readme",
   "dependencies": {
     "circomlib": "^2.0.5",
+    "ethers": "^6.17.0",
     "snarkjs": "^0.7.6"
   }
 }

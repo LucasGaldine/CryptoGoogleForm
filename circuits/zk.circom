@@ -4,16 +4,16 @@ include "circomlib/circuits/poseidon.circom";
 include "circomlib/circuits/bitify.circom";
 
 template FormSubmission(depth) {
-    signal input priv;
+    signal input privateKey;
 
     //Merkle proof
     signal input merkleSiblings[depth];
-    signal input merklePathBits[depth];
+    signal input directions[depth];
 
     //Expected merkle root
     signal input formRoot;
 
-    signal input questionId;
+    signal input formId;
     signal input answerOption;
 
     signal output nullifier;
@@ -21,7 +21,7 @@ template FormSubmission(depth) {
     // Verify the merkle proof
 
     component identityCommitment = Poseidon(1);
-    identityCommitment.inputs[0] <== priv;
+    identityCommitment.inputs[0] <== privateKey;
 
     signal path[depth + 1];
     signal swap[depth];
@@ -29,8 +29,8 @@ template FormSubmission(depth) {
     path[0] <== identityCommitment.out;
 
     for (var i = 0; i < depth; i++) {
-        merklePathBits[i] * (merklePathBits[i] - 1) === 0;
-        swap[i] <== merklePathBits[i] * (merkleSiblings[i] - path[i]);
+        directions[i] * (directions[i] - 1) === 0;
+        swap[i] <== directions[i] * (merkleSiblings[i] - path[i]);
 
         parent[i] = Poseidon(2);
         parent[i].inputs[0] <== path[i] + swap[i];
@@ -39,11 +39,11 @@ template FormSubmission(depth) {
     }
     path[depth] === formRoot;
 
-    // Compute nullifier
+    // Compute one nullifier per voter and form
     component nullifierHash = Poseidon(3);
     nullifierHash.inputs[0] <== 1;
-    nullifierHash.inputs[1] <== priv;
-    nullifierHash.inputs[2] <== questionId;
+    nullifierHash.inputs[1] <== privateKey;
+    nullifierHash.inputs[2] <== formId;
     nullifier <== nullifierHash.out;
 
     // Bind the proof to an unsigned 32-bit option ID. The verifier checks its form choices.
@@ -51,4 +51,4 @@ template FormSubmission(depth) {
     answerBits.in <== answerOption;
 }
 
-component main {public [formRoot, questionId, answerOption]} = FormSubmission(5);
+component main {public [formRoot, formId, answerOption]} = FormSubmission(5);

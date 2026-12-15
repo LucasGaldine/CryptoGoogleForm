@@ -24,6 +24,7 @@ main { width: min(100% - 32px, 600px); margin: 64px auto 0; }
 .intro-card { border-top: 7px solid var(--purple); padding-top: 28px; }
 .eyebrow { margin: 0 0 15px; color: var(--purple); font-size: 11px; font-weight: 700; letter-spacing: 1.6px; }
 h1 { margin: 0 0 14px; font-size: clamp(25px, 5vw, 32px); font-weight: 600; letter-spacing: -0.8px; line-height: 1.2; }
+h1[tabindex="-1"]:focus { outline: none; }
 p { color: #756c7e; font-size: 14px; line-height: 1.7; margin: 0; }
 label, legend { display: block; font-size: 15px; line-height: 1.5; font-weight: 600; }
 .required { color: #b44755; }
@@ -35,8 +36,8 @@ input:focus { border-color: var(--purple); outline: 3px solid #eee7f7; }
 .answer-options legend { margin-bottom: 12px; padding: 0; }
 .answer-option { display: flex; align-items: center; gap: 12px; min-height: 40px; font-weight: 400; cursor: pointer; }
 .answer-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--purple); cursor: pointer; }
-button { display: inline-flex; align-items: center; justify-content: center; gap: 25px; min-height: 43px; padding: 11px 21px; border: 1px solid transparent; border-radius: 5px; background: var(--purple); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-button:hover { background: #553287; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 25px; min-height: 43px; padding: 11px 21px; border: 1px solid transparent; border-radius: 5px; background: var(--purple); color: white; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+button:hover, .button:hover { background: #553287; }
 button:disabled { cursor: wait; opacity: 0.65; }
 button:focus-visible, a:focus-visible { outline: 3px solid #a688d3; outline-offset: 4px; }
 #sign-in-form button { margin-top: 24px; }
@@ -46,16 +47,40 @@ button:focus-visible, a:focus-visible { outline: 3px solid #a688d3; outline-offs
 .text-button { color: var(--purple); background: transparent; }
 .text-button:hover { background: #ebe4f4; }
 #questions .footnote { margin-top: 22px; }
-.confirmation-card { text-align: center; padding-top: 38px; padding-bottom: 40px; }
-.success-icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 26px; background: #eee7f7; color: var(--purple); border-radius: 50%; font-size: 28px; }
-.confirmation-card button { margin-top: 30px; }
-#proof-details summary { cursor: pointer; font-size: 14px; line-height: 1.7; }
-#proof-output { overflow: auto; max-height: 240px; text-align: left; }
+.confirmation-card { text-align: center; padding-top: 34px; padding-bottom: 16px; box-shadow: 0 8px 28px #352b4506; }
+.success-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 20px; background: #eee7f7; color: var(--purple); border-radius: 50%; font-size: 25px; }
+.confirmation-card .eyebrow { margin-bottom: 12px; }
+.confirmation-card h1 { margin-bottom: 10px; }
+.button { text-decoration: none; }
+.view-results { margin-top: 26px; }
+.results-card { text-align: left; }
+.results-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.results-heading h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.results-heading p { font-size: 12px; font-variant-numeric: tabular-nums; }
+.poll-options { display: grid; gap: 25px; margin: 26px 0; }
+.poll-option-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.poll-option-name { font-size: 18px; font-weight: 500; }
+.poll-percentage { font-size: 18px; font-variant-numeric: tabular-nums; }
+.poll-result progress { appearance: none; display: block; width: 100%; height: 10px; overflow: hidden; border: 0; border-radius: 20px; background: #eee7f7; color: var(--purple); }
+.poll-result progress::-webkit-progress-bar { background: #eee7f7; border-radius: 20px; }
+.poll-result progress::-webkit-progress-value { background: var(--purple); border-radius: 20px; }
+.poll-result progress::-moz-progress-bar { background: var(--purple); border-radius: 20px; }
+.poll-vote-count { margin-top: 7px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.refresh-button { width: 100%; gap: 8px; }
+
+#vote-tally { margin-top: 12px; text-align: center; font-size: 11px; line-height: 1.6; }
+.verification-details { margin-top: 22px; text-align: left; }
+.verification-details details { border-top: 1px solid #eee9f3; }
+.verification-details summary { padding: 16px 0; cursor: pointer; font-size: 12px; line-height: 1.7; }
+.verification-details summary:focus-visible { outline: 3px solid #a688d3; outline-offset: 2px; }
+.confirmed-badge { float: right; margin-left: 8px; padding: 1px 7px; border-radius: 4px; color: var(--purple); background: #eee7f7; font-size: 10px; font-weight: 600; }
+#proof-output { overflow: auto; max-height: 240px; margin: 0 0 16px; padding: 12px; border-radius: 5px; background: #f7f5fa; text-align: left; font-size: 11px; line-height: 1.6; }
+#vote-receipt { display: block; padding: 0 0 16px; overflow-wrap: anywhere; font-size: 11px; line-height: 1.7; color: #756c7e; user-select: all; }
 footer { text-align: center; margin: 45px 16px 28px; font-size: 11px; color: #948a9f; }
 footer span { padding: 0 8px; }
 @media (max-width: 480px) {
   main { margin-top: 32px; }
   .site-header { padding: 18px 20px; }
   .card { padding: 25px 22px; }
-  .confirmation-card { padding-top: 32px; padding-bottom: 32px; }
+  .confirmation-card { padding-top: 28px; padding-bottom: 10px; }
 }

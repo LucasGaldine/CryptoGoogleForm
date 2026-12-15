@@ -2,13 +2,13 @@
 const screens = ["sign-in", "questions", "confirmation"];
 const signInForm = document.getElementById("sign-in-form");
 const responseForm = document.getElementById("response-form");
-const privateKey = document.getElementById("private-key");
+const privateKeyInput = document.getElementById("private-key");
 const answerOptions = responseForm.querySelector("fieldset");
 const submitAnswer = responseForm.querySelector('button[type="submit"]');
 const signOut = document.getElementById("sign-out");
 const proofStatus = document.getElementById("proof-status");
 const proofOutput = document.getElementById("proof-output");
-const voteTally = document.getElementById("vote-tally");
+const voteReceipt = document.getElementById("vote-receipt");
 
 let sessionPrivateKey = null;
 
@@ -26,21 +26,21 @@ function showScreen(id) {
 }
 
 // Clear the validation message
-privateKey.addEventListener("input", () => privateKey.setCustomValidity(""));
+privateKeyInput.addEventListener("input", () => privateKeyInput.setCustomValidity(""));
 
 // Handle sign in
 signInForm.addEventListener("submit", (event) => {
   event.preventDefault();
   //Check key format
-  const key = privateKey.value.trim();
-  if (!/^\d+$/.test(key)) {
-    privateKey.setCustomValidity("Enter the numeric demo key.");
-    privateKey.reportValidity();
+  const privateKey = privateKeyInput.value.trim();
+  if (!/^\d+$/.test(privateKey)) {
+    privateKeyInput.setCustomValidity("Enter the numeric demo key.");
+    privateKeyInput.reportValidity();
     return;
   }
 
   // Save the key in memory
-  sessionPrivateKey = key;
+  sessionPrivateKey = privateKey;
   signInForm.reset();
   showScreen("questions");
 });
@@ -57,41 +57,24 @@ responseForm.addEventListener("submit", async (event) => {
   answerOptions.disabled = true;
   submitAnswer.disabled = true;
   signOut.disabled = true;
-  proofStatus.textContent = "Generating proof…";
-
-  let errorMessage =
-    "Could not generate the proof. Try again or sign in with a valid demo key.";
+  proofStatus.textContent = "Generating proof and submitting vote…";
   try {
-    const result = await generateDemoSubmissionProof(
+    const { proof, publicSignals, transactionHash } = await submitVote(
       sessionPrivateKey,
       answerOption,
     );
 
-    // Send the proof and public signals after proving finishes.
-    proofStatus.textContent = "Submitting vote…";
-    errorMessage = "Could not submit the vote. Try again.";
-    const response = await fetch("/api/submissions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(result),
-    });
-    const tally = await response.json();
-    if (!response.ok) {
-      proofStatus.textContent = tally.error || errorMessage;
-      return;
-    }
-
-    // Show the tally after the server accepts the vote.
-    proofOutput.textContent = JSON.stringify(result, null, 2);
-    voteTally.textContent = `True ${tally.trueCount} · False ${tally.falseCount} · Total ${tally.total}`;
+    // Show the receipt only after the contract transaction is confirmed.
+    proofOutput.textContent = JSON.stringify({ proof, publicSignals }, null, 2);
+    voteReceipt.textContent = transactionHash;
     sessionPrivateKey = null;
     responseForm.reset();
     showScreen("confirmation");
 
     proofStatus.textContent = "";
-  } catch {
+  } catch (error) {
     // Keep the current answer and key available so the user can retry.
-    proofStatus.textContent = errorMessage;
+    proofStatus.textContent = error.message || "Could not submit the vote. Try again.";
   } finally {
     // Enable the controls again
     answerOptions.disabled = false;
@@ -105,13 +88,13 @@ function resetDemo() {
   sessionPrivateKey = null;
   proofStatus.textContent = "";
   proofOutput.textContent = "";
-  voteTally.textContent = "";
+  voteReceipt.textContent = "";
+  document.getElementById("receipt-details").open = false;
   document.getElementById("proof-details").open = false;
   signInForm.reset();
   responseForm.reset();
-  privateKey.setCustomValidity("");
+  privateKeyInput.setCustomValidity("");
   showScreen("sign-in");
 }
 
 signOut.addEventListener("click", resetDemo);
-document.getElementById("start-again").addEventListener("click", resetDemo);

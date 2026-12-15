@@ -4,10 +4,10 @@ const path = require("node:path");
 const { verifySubmission } = require("./verify.js");
 const demoRoster = require("../public/demo-roster.json");
 
-// The server chooses the fixed roster and question for the demo.
+// The server chooses the fixed roster and form for the demo.
 const expected = {
   formRoot: demoRoster.formRoot,
-  questionId: demoRoster.questionId,
+  formId: demoRoster.formId,
 };
 
 // Restarting the server clears the tally and the used nullifiers.
@@ -17,10 +17,15 @@ const tally = { trueCount: 0, falseCount: 0 };
 // Limit which files can be requested
 const assets = new Map([
   ["/index.html", "text/html; charset=utf-8"],
+  ["/results.html", "text/html; charset=utf-8"],
   ["/styles.css", "text/css; charset=utf-8"],
   ["/public/demo-roster.json", "application/json"],
+  ["/public/poll-config.json", "application/json"],
+  ["/node_modules/ethers/dist/ethers.umd.min.js", "text/javascript; charset=utf-8"],
   ["/public/scripts/script.js", "text/javascript; charset=utf-8"],
-  ["/public/scripts/zk.js", "text/javascript; charset=utf-8"],
+  ["/public/scripts/crypto.js", "text/javascript; charset=utf-8"],
+  ["/public/scripts/merkle_tree.mjs", "text/javascript; charset=utf-8"],
+  ["/public/scripts/results.js", "text/javascript; charset=utf-8"],
   [
     "/node_modules/snarkjs/build/snarkjs.min.js",
     "text/javascript; charset=utf-8",
@@ -65,7 +70,7 @@ async function submitVote(request, response) {
   // Keep the duplicate check and tally update together with no await in between.
   if (usedNullifiers.has(vote.nullifier)) {
     sendJson(response, 409, {
-      error: "You have already voted on this question.",
+      error: "You have already voted on this form.",
     });
     return;
   }

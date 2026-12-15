@@ -6,7 +6,7 @@ Make a google form style website that uses crypto concepts. Use zero knowledge p
 
 **Inputs**:
 
-- question id, private key, merkle proof of registration, nullifier
+- form id, private key, merkle proof of registration, nullifier
 
 Desired Constraints:
 

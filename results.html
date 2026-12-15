@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Read the class check-in results from the local blockchain.">
+  <title>Results · Class check-in</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="node_modules/ethers/dist/ethers.umd.min.js" defer></script>
+  <script src="public/scripts/crypto.js" defer></script>
+  <script src="public/scripts/results.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Class check-in home"><span class="brand-icon" aria-hidden="true">▤</span> SimpleForm</a>
+  </header>
+  <main>
+    <section aria-labelledby="page-title">
+      <div class="card intro-card">
+        <p class="eyebrow">FORM 1</p>
+        <h1 id="page-title">Results</h1>
+      </div>
+      <div class="card results-card" aria-labelledby="results-title">
+        <div class="results-heading">
+          <h2 id="results-title">I’m ready to give my presentation.</h2>
+          <p><span id="total-count">—</span> <span id="total-vote-unit">votes</span> total</p>
+        </div>
+        <div class="poll-options">
+          <div class="poll-result">
+            <div class="poll-option-heading">
+              <span class="poll-option-name">True</span>
+              <span id="true-percent" class="poll-percentage">—</span>
+            </div>
+            <progress id="true-bar" value="0" max="100" aria-label="Percentage of True votes"></progress>
+            <p id="true-count" class="poll-vote-count">—</p>
+          </div>
+          <div class="poll-result">
+            <div class="poll-option-heading">
+              <span class="poll-option-name">False</span>
+              <span id="false-percent" class="poll-percentage">—</span>
+            </div>
+            <progress id="false-bar" value="0" max="100" aria-label="Percentage of False votes"></progress>
+            <p id="false-count" class="poll-vote-count">—</p>
+          </div>
+        </div>
+        <button type="button" id="refresh-tally" class="refresh-button"><span aria-hidden="true">↻</span> Refresh</button>
+        <p id="vote-tally" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <footer>SimpleForm <span aria-hidden="true">·</span> Class check-in</footer>
+</body>
+</html>

@@ -7,7 +7,8 @@
   <title>Class check-in</title>
   <link rel="stylesheet" href="styles.css">
   <script src="node_modules/snarkjs/build/snarkjs.min.js" defer></script>
-  <script src="public/scripts/zk.js" defer></script>
+  <script src="node_modules/ethers/dist/ethers.umd.min.js" defer></script>
+  <script src="public/scripts/crypto.js" defer></script>
   <script src="public/scripts/script.js" defer></script>
 </head>
 <body>
@@ -62,14 +63,22 @@
     <section id="confirmation" aria-labelledby="confirmation-title" hidden>
       <div class="card intro-card confirmation-card">
         <span class="success-icon" aria-hidden="true">✓</span>
-        <p class="eyebrow">ALL DONE</p>
+        <p class="eyebrow">RESPONSE RECORDED</p>
         <h1 id="confirmation-title">Thanks for checking in.</h1>
-        <p id="vote-tally"></p>
-        <details id="proof-details">
-          <summary>View proof and public signals</summary>
-          <pre id="proof-output"></pre>
-        </details>
-        <button type="button" id="start-again">Back to sign in <span aria-hidden="true">→</span></button>
+        <p>Your vote has been confirmed.</p>
+
+        <a href="results.html" class="button view-results">View results <span aria-hidden="true">→</span></a>
+
+        <div class="verification-details">
+          <details id="receipt-details">
+            <summary>Transaction receipt <span class="confirmed-badge">Confirmed</span></summary>
+            <code id="vote-receipt"></code>
+          </details>
+          <details id="proof-details">
+            <summary>Proof and public signals</summary>
+            <pre id="proof-output"></pre>
+          </details>
+        </div>
       </div>
     </section>
   </main>
