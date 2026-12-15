@@ -61,10 +61,12 @@ async function submitVote(privateKey, answers, formData) {
 
 // Find the user's hashed key in the leaves
 function getLeafIndex(merkleTree, privateKey) {
-  if (!/^\d+$/.test(String(privateKey)) || BigInt(privateKey) < 1n || BigInt(privateKey) > 32n) return -1;
   const leaf = globalThis.poseidon.poseidon1([BigInt(privateKey)]).toString();
+
   for (let index = 0; index < merkleTree[0].length; index++) {
-    if (String(merkleTree[0][index]) === leaf) return index;
+    if (String(merkleTree[0][index]) === leaf) {
+      return index;
+    }
   }
   return -1;
 }
