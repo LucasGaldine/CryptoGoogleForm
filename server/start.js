@@ -1,27 +1,20 @@
 const { spawn } = require("node:child_process");
-const os = require("node:os");
 const path = require("node:path");
-const { setTimeout: delay } = require("node:timers/promises");
+const { startBlockchain, waitForBlockchain } = require("./blockchain.js");
 
-// Include Foundry's default install directory even in terminals with an older PATH.
-const env = {
-  ...process.env,
-  PATH: [process.env.PATH, path.join(os.homedir(), ".foundry", "bin")]
-    .filter(Boolean)
-    .join(path.delimiter),
-};
 const children = new Set();
+const startup = new AbortController();
 let stopping = false;
 
 function stop(exitCode) {
   if (stopping) return;
   stopping = true;
+  startup.abort();
   process.exitCode = exitCode;
   for (const child of children) child.kill("SIGTERM");
 }
 
-function launch(command, args, label, oneShot = false) {
-  const child = spawn(command, args, { env, stdio: "inherit" });
+function watch(child, label, oneShot = false) {
   children.add(child);
   child.on("error", (error) => {
     children.delete(child);
@@ -42,30 +35,16 @@ function launch(command, args, label, oneShot = false) {
   return child;
 }
 
+function launch(command, args, label, oneShot = false) {
+  return watch(spawn(command, args, { stdio: "inherit" }), label, oneShot);
+}
+
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 
 async function start() {
-  launch("anvil", ["--host", "127.0.0.1", "--port", "8545"], "Anvil");
-
-  // Wait for RPC requests to work before attempting deployment.
-  const deadline = Date.now() + 10000;
-  while (!stopping) {
-    try {
-      const response = await fetch("http://127.0.0.1:8545", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
-        signal: AbortSignal.timeout(500),
-      });
-      const result = await response.json();
-      if (response.ok && result.result === "0x7a69") break;
-    } catch {
-      // Anvil may still be starting up.
-    }
-    if (Date.now() >= deadline) throw new Error("Anvil did not become ready within 10 seconds.");
-    await delay(100);
-  }
+  watch(startBlockchain(), "Anvil");
+  await waitForBlockchain(startup.signal);
   if (stopping) return;
 
   console.log("Deploying and configuring the local poll…");
@@ -73,6 +52,14 @@ async function start() {
     const deployment = launch(process.execPath, [path.join(__dirname, "deploy.js")], "Deployment", true);
     deployment.once("exit", resolve);
     deployment.once("error", resolve);
+  });
+  if (stopping) return;
+
+  console.log("Building the browser files…");
+  await new Promise((resolve) => {
+    const build = launch(process.execPath, [path.join(__dirname, "build.js")], "Website build", true);
+    build.once("exit", resolve);
+    build.once("error", resolve);
   });
   if (stopping) return;
 

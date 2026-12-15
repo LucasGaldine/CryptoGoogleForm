@@ -4,7 +4,7 @@ const voterCount = 2 ** merkleDepth;
 // Submit user vote
 async function submitVote(privateKey, answerOption) {
   // Fetch the registration merkle tree
-  const response = await fetch("/public/demo-roster.json");
+  const response = await fetch("/form-merkle-tree.json");
   if (!response.ok) {
     throw new Error("Could not load the demo Merkle tree.");
   }
@@ -91,8 +91,8 @@ function getMerkleProof(levels, leafIndex) {
 async function generateZKProof(circuitInputs) {
   return globalThis.snarkjs.groth16.fullProve(
     circuitInputs,
-    "./build/zk_js/zk.wasm",
-    "./build/zk_final.zkey",
+    "./proving/zk.wasm",
+    "./proving/zk_final.zkey",
   );
 }
 
@@ -141,7 +141,7 @@ async function submitToBlockchain({ proof, publicSignals }) {
 // Connect to the blockchain and retrieve contract
 async function connectToBlockchain() {
   // Fetch blockchain info
-  const response = await fetch("/public/config.json", {
+  const response = await fetch("/config.json", {
     cache: "no-store",
   });
 
@@ -154,7 +154,7 @@ async function connectToBlockchain() {
 
   // Connect to blockchain
   const blockchainConnection =
-    new globalThis.ethers.JsonRpcblockchainConnection(blockchain_config.rpcUrl);
+    new globalThis.ethers.JsonRpcProvider(blockchain_config.rpcUrl);
 
   try {
     // Check that server is running our blockchain network

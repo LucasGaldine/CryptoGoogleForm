@@ -2,12 +2,14 @@
   "name": "cryptogoogleform",
   "version": "1.0.0",
   "description": "",
-  "main": "public/scripts/script.js",
+  "main": "frontend/scripts/script.js",
   "scripts": {
     "start": "node server/start.js",
     "start:web": "node server/server.js",
     "deploy": "node server/deploy.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "node server/build.js",
+    "prestart:web": "npm run build"
   },
   "repository": {
     "type": "git",

@@ -1,23 +1,23 @@
 const { execFileSync } = require("node:child_process");
-const { mkdtemp, readFile, writeFile, rm } = require("node:fs/promises");
+const { mkdtemp, readFile, writeFile, mkdir, rm } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { ethers } = require("ethers");
-const roster = require("../public/demo-roster.json");
+const roster = require("../frontend/form-merkle-tree.json");
+const { rpcUrl, chainId } = require("./config.js");
 
 async function deploy() {
   const root = path.join(__dirname, "..");
   const temporary = await mkdtemp(path.join(os.tmpdir(), "crypto-poll-"));
-  const rpcUrl = "http://127.0.0.1:8545";
   const provider = new ethers.JsonRpcProvider(rpcUrl);
   try {
     // This script uses unlocked development accounts on the local Anvil chain.
     const network = await provider.getNetwork();
-    if (network.chainId !== 31337n) {
-      throw new Error("Expected the local Anvil chain (31337).");
+    if (network.chainId !== BigInt(chainId)) {
+      throw new Error(`Expected the local Anvil chain (${chainId}).`);
     }
     execFileSync("forge", [
-      "build", "--contracts", "contracts", "--use", "0.8.30",
+      "build", "--contracts", "crypto/contracts", "--use", "0.8.30",
       "--out", path.join(temporary, "out"),
       "--cache-path", path.join(temporary, "cache"),
     ], {
@@ -39,8 +39,10 @@ async function deploy() {
     await poll.waitForDeployment();
     await (await poll.informForm(roster.formRoot, roster.formId)).wait();
     const address = await poll.getAddress();
-    await writeFile(path.join(root, "public", "poll-config.json"),
-      JSON.stringify({ rpcUrl, chainId: network.chainId.toString(), address }, null, 2) + "\n");
+    const config = JSON.stringify({ rpcUrl, chainId: network.chainId.toString(), address }, null, 2) + "\n";
+    // Publish the public connection details for the browser.
+    await mkdir(path.join(root, "dist"), { recursive: true });
+    await writeFile(path.join(root, "dist", "config.json"), config);
     console.log(`Poll deployed and configured at ${address}. The browser is ready to submit votes.`);
   } finally {
     provider.destroy();
