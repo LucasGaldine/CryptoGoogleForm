@@ -15,10 +15,17 @@ Desired Constraints:
 
 Current limitations:
 
-- The form must only be one question long
+- Forms support 1–32 required True/False questions; other question types are not yet supported
 - The vote is not fully blinded
 
 - Adminstrators do not have the ability to create forms
+
+# Working implementation
+
+- One complete response uses one proof and one transaction, with one nullifier per voter and form.
+- True/False answers are encoded into one number, reusing the original circuit, proving artifacts, and verifier unchanged.
+- Questions, title, description, registration root, form ID, and Merkle tree levels live together in `server/data/form-0-data.json`.
+- Questions and results render from the same form data; deployment passes the question count to the constructor, and the contract tracks one tally per question.
 
 # Ideas
 

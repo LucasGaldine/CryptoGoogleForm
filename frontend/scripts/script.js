@@ -3,7 +3,7 @@ const screens = ["sign-in", "questions", "confirmation"];
 const signInForm = document.getElementById("sign-in-form");
 const responseForm = document.getElementById("response-form");
 const privateKeyInput = document.getElementById("private-key");
-const answerOptions = responseForm.querySelector("fieldset");
+const questionList = document.getElementById("question-list");
 const submitAnswer = responseForm.querySelector('button[type="submit"]');
 const signOut = document.getElementById("sign-out");
 const proofStatus = document.getElementById("proof-status");
@@ -11,6 +11,53 @@ const proofOutput = document.getElementById("proof-output");
 const voteReceipt = document.getElementById("vote-receipt");
 
 let sessionPrivateKey = null;
+let formData = null;
+
+function renderQuestions(form) {
+  document.getElementById("form-title").textContent = form.title;
+  document.getElementById("form-description").textContent = form.description;
+  questionList.replaceChildren();
+  for (const question of form.questions) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "answer-options";
+    const legend = document.createElement("legend");
+    legend.textContent = question.prompt + " ";
+    const required = document.createElement("span");
+    required.className = "required";
+    required.setAttribute("aria-hidden", "true");
+    required.textContent = "*";
+    legend.append(required);
+    fieldset.append(legend);
+    for (const [value, text] of [["1", "True"], ["0", "False"]]) {
+      const label = document.createElement("label");
+      label.className = "answer-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = question.id;
+      input.value = value;
+      input.required = true;
+      label.append(input, document.createTextNode(text));
+      fieldset.append(label);
+    }
+    card.append(fieldset);
+    questionList.append(card);
+  }
+}
+
+async function initializeForm() {
+  try {
+    formData = await loadFormData();
+    renderQuestions(formData);
+    submitAnswer.disabled = false;
+    proofStatus.textContent = "";
+  } catch (error) {
+    proofStatus.textContent = error.message;
+  }
+}
+
+initializeForm();
 
 // Show a specififed screen
 function showScreen(id) {
@@ -48,20 +95,22 @@ signInForm.addEventListener("submit", (event) => {
 // Generate the proof locally and submit it for verification
 responseForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (sessionPrivateKey === null || submitAnswer.disabled) return;
+  if (sessionPrivateKey === null || !formData || submitAnswer.disabled) return;
 
   // Read which answer the user selected
-  const answerOption = new FormData(responseForm).get("answer");
+  const response = new FormData(responseForm);
+  const answers = formData.questions.map(question => response.get(question.id));
 
   // Prevent answer changes while proving is in progress.
-  answerOptions.disabled = true;
+  questionList.querySelectorAll("fieldset").forEach(fieldset => { fieldset.disabled = true; });
   submitAnswer.disabled = true;
   signOut.disabled = true;
   proofStatus.textContent = "Generating proof and submitting vote…";
   try {
     const { proof, publicSignals, transactionHash } = await submitVote(
       sessionPrivateKey,
-      answerOption,
+      answers,
+      formData,
     );
 
     // Show the receipt only after the contract transaction is confirmed.
@@ -77,7 +126,7 @@ responseForm.addEventListener("submit", async (event) => {
     proofStatus.textContent = error.message || "Could not submit the vote. Try again.";
   } finally {
     // Enable the controls again
-    answerOptions.disabled = false;
+    questionList.querySelectorAll("fieldset").forEach(fieldset => { fieldset.disabled = false; });
     submitAnswer.disabled = false;
     signOut.disabled = false;
   }
@@ -86,7 +135,7 @@ responseForm.addEventListener("submit", async (event) => {
 // Sign-out and starting over
 function resetDemo() {
   sessionPrivateKey = null;
-  proofStatus.textContent = "";
+  if (formData) proofStatus.textContent = "";
   proofOutput.textContent = "";
   voteReceipt.textContent = "";
   document.getElementById("receipt-details").open = false;

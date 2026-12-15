@@ -1,15 +1,43 @@
+// The tree depth matches the circuit.
 const merkleDepth = 5;
 const voterCount = 2 ** merkleDepth;
 
-// Submit user vote
-async function submitVote(privateKey, answerOption) {
-  // Fetch the registration merkle tree
-  const response = await fetch("/form-merkle-tree.json");
+// Load the questions and registration tree from the form JSON file.
+async function loadFormData() {
+  const response = await fetch("/form-0-data.json", { cache: "no-store" });
   if (!response.ok) {
-    throw new Error("Could not load the demo Merkle tree.");
+    throw new Error("Could not load the form. Please reload to try again.");
+  }
+  return await response.json();
+}
+
+// Submit user vote
+async function submitVote(privateKey, answers, formData) {
+  const questionCount = formData.questions.length;
+  if (questionCount < 1 || questionCount > 32) {
+    throw new Error("Forms must have between 1 and 32 True/False questions.");
+  }
+  if (
+    !Array.isArray(answers) ||
+    answers.length !== questionCount
+  ) {
+    throw new Error("Answer every question with True or False.");
   }
 
-  const merkleTree = await response.json();
+  // Store one answer in each binary position: weights 1, 2, 4, 8, etc.
+  // For example, ["1", "0", "1"] becomes 1 + 0 + 4 = 5.
+  let answerOption = 0;
+  for (let i = 0; i < answers.length; i++) {
+    const answer = answers[i];
+    if (answer !== "0" && answer !== "1") {
+      throw new Error("Answer every question with True or False.");
+    }
+    if (answer === "1") {
+      answerOption = answerOption + 2 ** i;
+    }
+  }
+
+  const merkleTree = formData;
 
   // Get the merkle proof
   const leafIndex = getLeafIndex(merkleTree, privateKey);
@@ -26,7 +54,7 @@ async function submitVote(privateKey, answerOption) {
     directions: merkleProof.directions,
     formRoot: merkleTree.formRoot,
     formId: merkleTree.formId,
-    answerOption,
+    answerOption: answerOption,
   };
 
   const zk_proof = await generateZKProof(circuit_input);
@@ -34,7 +62,11 @@ async function submitVote(privateKey, answerOption) {
   // Submit the vote to the blockchain
   const transactionHash = await submitToBlockchain(zk_proof);
 
-  return { ...zk_proof, transactionHash };
+  return {
+    proof: zk_proof.proof,
+    publicSignals: zk_proof.publicSignals,
+    transactionHash: transactionHash,
+  };
 }
 
 // Finds the users location in merkle tree
@@ -150,11 +182,13 @@ async function connectToBlockchain() {
       "Deploy the formContract first: run npm run deploy while Anvil is running.",
     );
   }
+
   const blockchain_config = await response.json();
 
   // Connect to blockchain
-  const blockchainConnection =
-    new globalThis.ethers.JsonRpcProvider(blockchain_config.rpcUrl);
+  const blockchainConnection = new globalThis.ethers.JsonRpcProvider(
+    blockchain_config.rpcUrl,
+  );
 
   try {
     // Check that server is running our blockchain network
@@ -175,10 +209,9 @@ async function connectToBlockchain() {
 
     const formContract = new globalThis.ethers.Contract(
       blockchain_config.address,
-      // These function signatures tell ethers how to encode calls and read results.
       [
         "function submission(uint256[2], uint256[2][2], uint256[2], uint256[4])",
-        "function getTally() view returns (uint256 trueCount, uint256 falseCount, uint256 total)",
+        "function getTally() view returns (uint256[] trueCounts, uint256[] falseCounts, uint256 totalResponses)",
       ],
       blockchainConnection,
     );
@@ -200,10 +233,19 @@ async function getTally() {
   const { formContract, blockchainConnection } = await connectToBlockchain();
   try {
     const tally = await formContract.getTally();
+    const results = [];
+
+    for (let index = 0; index < tally.trueCounts.length; index++) {
+      const result = {
+        trueCount: voteCountToNumber(tally.trueCounts[index]),
+        falseCount: voteCountToNumber(tally.falseCounts[index]),
+      };
+      results.push(result);
+    }
+
     return {
-      trueCount: voteCountToNumber(tally.trueCount),
-      falseCount: voteCountToNumber(tally.falseCount),
-      total: voteCountToNumber(tally.total),
+      results: results,
+      totalResponses: voteCountToNumber(tally.totalResponses),
     };
   } finally {
     blockchainConnection.destroy();

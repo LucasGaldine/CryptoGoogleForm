@@ -4,44 +4,68 @@ pragma solidity >=0.8.0 <0.9.0;
 import "./Verifier.sol";
 
 contract Poll is Groth16Verifier {
-    uint256 public merkleRoot;
-    uint256 public formId;
+    uint256 public immutable questionCount;
+    uint256 public immutable merkleRoot;
+    uint256 public immutable formId;
 
     mapping(uint256 => bool) public nullifierUsed;
-    uint256 public trueCount;
-    uint256 public falseCount;
+    uint256[] public trueCounts;
+    uint256[] public falseCounts;
+    uint256 public totalResponses;
 
-    function getTally() external view returns (uint256, uint256, uint256) {
-        return (trueCount, falseCount, trueCount + falseCount);
-    }
-
-    function informForm(uint256 root, uint256 id) external {
+    constructor(uint256 root, uint256 id, uint256 count) {
+        require(root != 0, "Missing form root");
+        require(count >= 1 && count <= 32, "Question count must be 1 to 32");
+        questionCount = count;
+        trueCounts = new uint256[](count);
+        falseCounts = new uint256[](count);
         merkleRoot = root;
         formId = id;
     }
 
+    function getTally()
+        external
+        view
+        returns (uint256[] memory, uint256[] memory, uint256)
+    {
+        return (trueCounts, falseCounts, totalResponses);
+    }
+
     function submission(
-        uint[2] calldata _pA,
-        uint[2][2] calldata _pB,
-        uint[2] calldata _pC,
-        uint[4] calldata publicSignals
+        uint256[2] calldata _pA,
+        uint256[2][2] calldata _pB,
+        uint256[2] calldata _pC,
+        uint256[4] calldata publicSignals
     ) external {
         uint256 nullifier = publicSignals[0];
-
         require(publicSignals[1] == merkleRoot, "Wrong form root");
         require(publicSignals[2] == formId, "Wrong form ID");
-        require(publicSignals[3] <= 1, "Vote must be 0 or 1");
         require(!nullifierUsed[nullifier], "Nullifier already used");
+
+        uint256 encodedAnswers = publicSignals[3];
+        require(
+            encodedAnswers < 2 ** questionCount,
+            "Answers outside form range"
+        );
         require(
             this.verifyProof(_pA, _pB, _pC, publicSignals),
             "Invalid proof"
         );
 
+        // Count the submission
         nullifierUsed[nullifier] = true;
-        if (publicSignals[3] == 1) {
-            trueCount += 1;
-        } else {
-            falseCount += 1;
+        totalResponses += 1;
+
+        for (uint256 i = 0; i < questionCount; i++) {
+            uint256 answer = encodedAnswers % 2;
+
+            if (answer == 1) {
+                trueCounts[i] += 1;
+            } else {
+                falseCounts[i] += 1;
+            }
+
+            encodedAnswers = encodedAnswers >> 1;
         }
     }
 }

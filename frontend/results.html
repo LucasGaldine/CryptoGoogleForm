@@ -17,32 +17,14 @@
   <main>
     <section aria-labelledby="page-title">
       <div class="card intro-card">
-        <p class="eyebrow">FORM 1</p>
+        <p class="eyebrow" id="results-form-title">CLASS CHECK-IN</p>
         <h1 id="page-title">Results</h1>
       </div>
-      <div class="card results-card" aria-labelledby="results-title">
-        <div class="results-heading">
-          <h2 id="results-title">I’m ready to give my presentation.</h2>
-          <p><span id="total-count">—</span> <span id="total-vote-unit">votes</span> total</p>
-        </div>
-        <div class="poll-options">
-          <div class="poll-result">
-            <div class="poll-option-heading">
-              <span class="poll-option-name">True</span>
-              <span id="true-percent" class="poll-percentage">—</span>
-            </div>
-            <progress id="true-bar" value="0" max="100" aria-label="Percentage of True votes"></progress>
-            <p id="true-count" class="poll-vote-count">—</p>
-          </div>
-          <div class="poll-result">
-            <div class="poll-option-heading">
-              <span class="poll-option-name">False</span>
-              <span id="false-percent" class="poll-percentage">—</span>
-            </div>
-            <progress id="false-bar" value="0" max="100" aria-label="Percentage of False votes"></progress>
-            <p id="false-count" class="poll-vote-count">—</p>
-          </div>
-        </div>
+      <div class="card">
+        <p><span id="total-count">—</span> <span id="total-vote-unit">responses</span> total</p>
+      </div>
+      <div id="question-results"></div>
+      <div class="card">
         <button type="button" id="refresh-tally" class="refresh-button"><span aria-hidden="true">↻</span> Refresh</button>
         <p id="vote-tally" role="status"></p>
       </div>

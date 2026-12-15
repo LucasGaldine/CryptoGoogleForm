@@ -7,7 +7,7 @@
     "start": "node server/start.js",
     "start:web": "node server/server.js",
     "deploy": "node server/deploy.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/*.test.js",
     "build": "node server/build.js",
     "prestart:web": "npm run build"
   },

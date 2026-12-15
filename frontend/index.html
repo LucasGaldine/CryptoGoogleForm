@@ -33,30 +33,19 @@
 
     <section id="questions" aria-labelledby="form-title" hidden>
       <div class="card intro-card">
-        <p class="eyebrow">CSC 351</p>
-        <h1 id="form-title">Form 1</h1>
-        <p class="required-note"><span class="required">*</span> Required question</p>
+        <p class="eyebrow">CSC 354</p>
+        <h1 id="form-title">Class check-in</h1>
+        <p id="form-description"></p>
+        <p class="required-note"><span class="required">*</span> All questions required</p>
       </div>
 
       <form id="response-form">
-        <div class="card">
-          <fieldset class="answer-options">
-            <legend>I’m ready to give my presentation. <span class="required" aria-hidden="true">*</span></legend>
-            <label class="answer-option">
-              <input type="radio" name="answer" value="1" required>
-              True
-            </label>
-            <label class="answer-option">
-              <input type="radio" name="answer" value="0" required>
-              False
-            </label>
-          </fieldset>
-        </div>
+        <div id="question-list"></div>
         <div class="actions">
-          <button type="submit">Submit <span aria-hidden="true">→</span></button>
+          <button type="submit" disabled>Submit <span aria-hidden="true">→</span></button>
           <button type="button" id="sign-out" class="text-button">Sign out</button>
         </div>
-        <p id="proof-status" class="field-help" role="status"></p>
+        <p id="proof-status" class="field-help" role="status">Loading form…</p>
       </form>
     </section>
 
@@ -65,7 +54,7 @@
         <span class="success-icon" aria-hidden="true">✓</span>
         <p class="eyebrow">RESPONSE RECORDED</p>
         <h1 id="confirmation-title">Thanks for checking in.</h1>
-        <p>Your vote has been confirmed.</p>
+        <p>Your response has been confirmed.</p>
 
         <a href="results.html" class="button view-results">View results <span aria-hidden="true">→</span></a>
 

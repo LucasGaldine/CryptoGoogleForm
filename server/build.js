@@ -1,6 +1,7 @@
 const { access, copyFile, mkdir, readFile, writeFile, rm } = require("node:fs/promises");
 const path = require("node:path");
 
+
 const root = path.join(__dirname, "..");
 const output = path.join(root, "dist");
 
@@ -12,7 +13,7 @@ const files = [
   ["frontend/scripts/script.js", "scripts/script.js"],
   ["frontend/scripts/crypto.js", "scripts/crypto.js"],
   ["frontend/scripts/results.js", "scripts/results.js"],
-  ["frontend/form-merkle-tree.json", "form-merkle-tree.json"],
+  ["server/data/form-0-data.json", "form-0-data.json"],
   ["node_modules/ethers/dist/ethers.umd.min.js", "libraries/ethers.min.js"],
   ["node_modules/snarkjs/build/snarkjs.min.js", "libraries/snarkjs.min.js"],
   ["crypto/artifacts/zk_js/zk.wasm", "proving/zk.wasm"],

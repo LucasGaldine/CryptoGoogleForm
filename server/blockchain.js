@@ -1,4 +1,6 @@
-const { spawn } = require("node:child_process");
+const { spawn, execFileSync } = require("node:child_process");
+const { mkdtemp, readFile, rm } = require("node:fs/promises");
+const { ethers } = require("ethers");
 const os = require("node:os");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
@@ -57,4 +59,48 @@ async function waitForBlockchain(signal) {
   }
 }
 
-module.exports = { startBlockchain, waitForBlockchain };
+// Compile and deploy a form contract on the local chain.
+async function deployFormContract(formRoot, formId, questionCount) {
+  const root = path.join(__dirname, "..");
+  const temporary = await mkdtemp(path.join(os.tmpdir(), "crypto-poll-"));
+  const provider = new ethers.JsonRpcProvider(rpcUrl);
+  try {
+    // This script uses unlocked development accounts on the local Anvil chain.
+    const network = await provider.getNetwork();
+    if (network.chainId !== BigInt(chainId)) {
+      throw new Error(`Expected the local Anvil chain (${chainId}).`);
+    }
+    execFileSync("forge", [
+      "build", "--contracts", "crypto/contracts", "--use", "0.8.30",
+      "--out", path.join(temporary, "out"),
+      "--cache-path", path.join(temporary, "cache"),
+    ], {
+      cwd: root,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        PATH: [process.env.PATH, path.join(os.homedir(), ".foundry", "bin")]
+          .filter(Boolean).join(path.delimiter),
+      },
+    });
+    const artifact = JSON.parse(await readFile(
+      path.join(temporary, "out", "Poll.sol", "Poll.json"), "utf8",
+    ));
+    const signer = await provider.getSigner(0);
+    const poll = await new ethers.ContractFactory(
+      artifact.abi, artifact.bytecode.object, signer,
+    ).deploy(formRoot, formId, questionCount);
+    await poll.waitForDeployment();
+    const address = await poll.getAddress();
+    return {
+      rpcUrl: rpcUrl,
+      chainId: network.chainId.toString(),
+      address: address,
+    };
+  } finally {
+    provider.destroy();
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+module.exports = { startBlockchain, waitForBlockchain, deployFormContract };

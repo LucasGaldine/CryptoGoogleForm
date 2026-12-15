@@ -14,7 +14,7 @@ template FormSubmission(depth) {
     signal input formRoot;
 
     signal input formId;
-    signal input answerOption;
+    signal input encodedAnswers;
 
     signal output nullifier;
 
@@ -46,9 +46,9 @@ template FormSubmission(depth) {
     nullifierHash.inputs[2] <== formId;
     nullifier <== nullifierHash.out;
 
-    // Bind the proof to an unsigned 32-bit option ID. The verifier checks its form choices.
+    // Type and range check answers
     component answerBits = Num2Bits(32);
-    answerBits.in <== answerOption;
+    answerBits.in <== encodedAnswers;
 }
 
-component main {public [formRoot, formId, answerOption]} = FormSubmission(5);
+component main {public [formRoot, formId, encodedAnswers]} = FormSubmission(5);
